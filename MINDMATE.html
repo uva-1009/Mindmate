@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mindmate - Alzheimer's Memory Aid</title>
+    <style>
+        /* General Styles */
+        @import url('https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap');
+
+        body {
+            font-family: 'Roboto', sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f9f9f9;
+            color: #333;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+        }
+
+        header {
+            background-color: #007BFF;
+            color: white;
+            padding: 20px;
+            width: 100%;
+        }
+
+        header h1 {
+            margin: 0;
+            font-weight: bold;
+            font-size: 2.5rem;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 20px auto;
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            width: 90%;
+            text-align: center;
+        }
+
+        .container input {
+            padding: 8px;
+            margin: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            width: 80%;
+            font-size: 1rem;
+        }
+
+        button {
+            padding: 12px 20px;
+            margin: 10px 0;
+            font-size: 1rem;
+            background-color: #007BFF;
+            color: white;
+            border: none;
+            cursor: pointer;
+            width: 100%;
+            border-radius: 5px;
+        }
+
+        button:hover {
+            background-color: #0056b3;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .game-container {
+            display: none;
+            margin-top: 20px;
+        }
+
+        .game-container.active {
+            display: block;
+        }
+
+        .memory-game {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .card {
+            width: 100px;
+            height: 100px;
+            background-color: #ddd;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 40px;
+            cursor: pointer;
+            border-radius: 5px;
+        }
+
+        .card.matched {
+            background-color: #28a745;
+            color: white;
+        }
+
+        .sudoku-grid {
+            display: grid;
+            grid-template-columns: repeat(9, 50px);
+            grid-gap: 5px;
+            margin-top: 20px;
+        }
+
+        .sudoku-grid input {
+            width: 50px;
+            height: 50px;
+            font-size: 20px;
+            text-align: center;
+            border-radius: 5px;
+            border: 2px solid #ccc;
+        }
+
+        .jigsaw-board {
+            margin-top: 20px;
+            font-size: 1.2rem;
+        }
+
+        .appointments-list,
+        .address-list {
+            margin-top: 20px;
+            text-align: left;
+        }
+
+        .appointments-list div,
+        .address-list div {
+            margin-bottom: 10px;
+            border-bottom: 1px solid #ccc;
+            padding-bottom: 10px;
+        }
+
+        /* Animation */
+        .fade {
+            animation: fadeIn 3s ease-out forwards;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+
+            to {
+                opacity: 1;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <h1>Mindmate - Your Memory Aid Companion</h1>
+    </header>
+
+    <div id="loading-screen" class="container">
+        <h1>Mindmate</h1>
+    </div>
+
+    <div id="welcomeScreen" class="container">
+        <h2>Welcome to Mindmate!</h2>
+        <input type="text" id="registerName" placeholder="Enter your name">
+        <button onclick="register()">Register</button>
+    </div>
+
+    <div id="mainContainer" class="container hidden">
+        <h2>Welcome, <span id="userName"></span>!</h2>
+        <button onclick="showSection('doctorContainer')">Schedule a Doctor Appointment</button>
+        <button onclick="showSection('gameContainer')">Play Memory Game</button>
+        <button onclick="showSection('addressContainer')">Manage Address Book</button>
+        <button onclick="logout()">Logout</button>
+    </div>
+
+    <div id="doctorContainer" class="container hidden">
+        <h2>Doctor Appointment</h2>
+        <input type="text" id="doctorName" placeholder="Doctor's Name">
+        <input type="date" id="appointmentDate">
+        <input type="time" id="appointmentTime">
+        <button onclick="scheduleAppointment()">Schedule Appointment</button>
+        <div id="appointmentsList" class="appointments-list"></div>
+        <button onclick="showSection('mainContainer')">Back</button>
+    </div>
+
+    <div id="addressContainer" class="container hidden">
+        <h2>Address Book</h2>
+        <input type="text" id="contactName" placeholder="Contact Name">
+        <input type="text" id="contactAddress" placeholder="Address">
+        <input type="tel" id="contactPhone" placeholder="Phone Number">
+        <button onclick="saveAddress()">Save Address</button>
+        <div id="addressList" class="address-list"></div>
+        <button onclick="showSection('mainContainer')">Back</button>
+    </div>
+
+    <div id="gameContainer" class="container hidden">
+        <h2>Memory Games</h2>
+        <button onclick="startGame('memoryPuzzle')">Memory Puzzle</button>
+        <button onclick="startGame('sudoku')">Sudoku</button>
+        <button onclick="startGame('jigsaw')">Jigsaw Puzzle</button>
+        <button onclick="showSection('mainContainer')">Back</button>
+
+        <div class="game-container" id="memoryPuzzleContainer">
+            <h3>Memory Puzzle</h3>
+            <p>Click on the cards to match pairs of objects.</p>
+            <div class="memory-game" id="memoryGameBoard"></div>
+        </div>
+
+        <div class="game-container" id="sudokuContainer">
+            <h3>Sudoku Game</h3>
+            <p>Fill the grid with numbers (1 to 9) ensuring each row, column, and 3x3 box contains no duplicates.</p>
+            <div class="sudoku-grid" id="sudokuGrid"></div>
+            <button onclick="checkSudoku()">Check Sudoku</button>
+        </div>
+
+        <div class="game-container" id="jigsawContainer">
+            <h3>Jigsaw Puzzle</h3>
+            <p>Put the pieces of the puzzle together.</p>
+            <div class="jigsaw-board" id="jigsawBoard">Game in progress.</div>
+        </div>
+    </div>
+
+    <script>
+        let appointments = [];
+        let addresses = [];
+        let currentUser = '';
+        const icons = ['🍎', '🚗', '🐶', '🏠', '🌳', '🚲'];
+        const gameIcons = [...icons, ...icons];
+        let flippedCards = [];
+        let matchedCards = [];
+
+        function register() {
+            const nameInput = document.getElementById('registerName');
+            const name = nameInput.value.trim();
+            if (name) {
+                currentUser = name;
+                document.getElementById('userName').textContent = name;
+                showSection('mainContainer');
+            } else {
+                alert('Please enter your name');
+            }
+        }
+
+        function showSection(sectionId) {
+            document.querySelectorAll('.container').forEach(container => {
+                container.classList.add('hidden');
+            });
+            document.getElementById(sectionId).classList.remove('hidden');
+        }
+
+        function scheduleAppointment() {
+            const doctorName = document.getElementById('doctorName').value;
+            const date = document.getElementById('appointmentDate').value;
+            const time = document.getElementById('appointmentTime').value;
+
+            if (doctorName && date && time) {
+                const appointment = { doctor: doctorName, date: date, time: time };
+                appointments.push(appointment);
+                appointments.sort((a, b) => (a.date + a.time) > (b.date + b.time) ? 1 : -1);
+                updateAppointmentsList();
+                clearAppointmentForm();
+            } else {
+                alert('Please fill in all appointment details');
+            }
+        }
+
+        function updateAppointmentsList() {
+            const list = document.getElementById('appointmentsList');
+            list.innerHTML = '<h3>Your Appointments:</h3>';
+            appointments.forEach((apt, index) => {
+                list.innerHTML += `
+                    <div>
+                        <p>Doctor: ${apt.doctor}</p>
+                        <p>Date: ${apt.date}</p>
+                        <p>Time: ${apt.time}</p>
+                        <button onclick="deleteAppointment(${index})">Delete</button>
+                    </div>`;
+            });
+        }
+
+        function deleteAppointment(index) {
+            appointments.splice(index, 1);
+            updateAppointmentsList();
+        }
+
+        function clearAppointmentForm() {
+            document.getElementById('doctorName').value = '';
+            document.getElementById('appointmentDate').value = '';
+            document.getElementById('appointmentTime').value = '';
+        }
+
+        function saveAddress() {
+            const name = document.getElementById('contactName').value;
+            const address = document.getElementById('contactAddress').value;
+            const phone = document.getElementById('contactPhone').value;
+            if (name && address && phone) {
+                const contact = { name, address, phone };
+                addresses.push(contact);
+                updateAddressList();
+                clearAddressForm();
+            } else {
+                alert('Please fill in all contact details');
+            }
+        }
+
+        function updateAddressList() {
+            const list = document.getElementById('addressList');
+            list.innerHTML = '<h3>Your Address Book:</h3>';
+            addresses.forEach((contact, index) => {
+                list.innerHTML += `
+                    <div>
+                        <p>Name: ${contact.name}</p>
+                        <p>Address: ${contact.address}</p>
+                        <p>Phone: ${contact.phone}</p>
+                        <button onclick="deleteAddress(${index})">Delete</button>
+                    </div>`;
+            });
+        }
+
+        function deleteAddress(index) {
+            addresses.splice(index, 1);
+            updateAddressList();
+        }
+
+        function clearAddressForm() {
+            document.getElementById('contactName').value = '';
+            document.getElementById('contactAddress').value = '';
+            document.getElementById('contactPhone').value = '';
+        }
+
+        function logout() {
+            currentUser = '';
+            document.getElementById('registerName').value = '';
+            showSection('welcomeScreen');
+        }
+
+        function startGame(game) {
+            // Hide all game containers
+            const gameContainers = document.querySelectorAll('.game-container');
+            gameContainers.forEach(container => container.classList.remove('active'));
+
+            // Show the selected game container
+            document.getElementById(game + 'Container').classList.add('active');
+
+            if (game === 'memoryPuzzle') {
+                startMemoryPuzzle();
+            } else if (game === 'sudoku') {
+                startSudoku();
+            } else if (game === 'jigsaw') {
+                startJigsaw();
+            }
+        }
+
+        function shuffleArray(array) {
+            return array.sort(() => Math.random() - 0.5);
+        }
+
+        function startMemoryPuzzle() {
+            const gameBoard = document.getElementById('memoryGameBoard');
+            gameBoard.innerHTML = '';
+            const shuffledIcons = shuffleArray(gameIcons);
+            shuffledIcons.forEach(icon => {
+                const card = document.createElement('div');
+                card.classList.add('card');
+                card.dataset.icon = icon;
+                card.textContent = '❓';
+                card.addEventListener('click', handleCardClick);
+                gameBoard.appendChild(card);
+            });
+        }
+
+        function handleCardClick(e) {
+            const card = e.target;
+            if (flippedCards.length === 2 || card.classList.contains('matched') || flippedCards.includes(card)) return;
+
+            card.textContent = card.dataset.icon;
+            flippedCards.push(card);
+
+            if (flippedCards.length === 2) {
+                setTimeout(() => {
+                    const [card1, card2] = flippedCards;
+                    if (card1.dataset.icon === card2.dataset.icon) {
+                        card1.classList.add('matched');
+                        card2.classList.add('matched');
+                    } else {
+                        card1.textContent = '❓';
+                        card2.textContent = '❓';
+                    }
+                    flippedCards = [];
+                }, 1000);
+            }
+        }
+
+        function startSudoku() {
+            const grid = document.getElementById('sudokuGrid');
+            grid.innerHTML = '';
+            for (let i = 0; i < 81; i++) {
+                const cell = document.createElement('input');
+                cell.setAttribute('type', 'number');
+                cell.setAttribute('min', '1');
+                cell.setAttribute('max', '9');
+                grid.appendChild(cell);
+            }
+        }
+
+        function checkSudoku() {
+            alert("Sudoku checking is a complex task, you can add a solver here.");
+        }
+
+        function startJigsaw() {
+            const board = document.getElementById('jigsawBoard');
+            board.innerHTML = 'Jigsaw puzzle functionality goes here.';
+        }
+    </script>
+</body>
+
+</html>
